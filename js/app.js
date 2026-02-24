@@ -18,10 +18,10 @@ const keyboardLayout = [
     ["SPACE", "DEL"]
 ];
 
-// 🔥 KEY CACHE (MUHIM)
+// 🔥 KEY CACHE
 const keyElements = [];
 
-// KLAVIATURA CREATE
+// CREATE KEYBOARD
 keyboardLayout.forEach(row => {
     const rowDiv = document.createElement("div");
     rowDiv.className = "row";
@@ -36,7 +36,7 @@ keyboardLayout.forEach(row => {
         if (letter === "DEL") key.classList.add("del");
 
         rowDiv.appendChild(key);
-        keyElements.push(key); // 🔥 CACHE
+        keyElements.push(key);
     });
 
     keyboard.appendChild(rowDiv);
@@ -46,10 +46,14 @@ keyboardLayout.forEach(row => {
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
-// CAMERA
+// ✅ CAMERA PERMISSION (FIX)
 navigator.mediaDevices.getUserMedia({ video: true })
     .then(stream => {
         video.srcObject = stream;
+    })
+    .catch(err => {
+        console.error("Camera error:", err);
+        alert("Kameraga ruxsat bering (Allow)");
     });
 
 // MEDIAPIPE
@@ -61,7 +65,7 @@ const hands = new Hands({
 
 hands.setOptions({
     maxNumHands: 1,
-    modelComplexity: 0, // 🔥 LIGHT MODE
+    modelComplexity: 0,
     minDetectionConfidence: 0.6,
     minTrackingConfidence: 0.6
 });
@@ -74,7 +78,6 @@ hands.onResults(results => {
 
     const landmarks = results.multiHandLandmarks[0];
 
-    // ✋ DRAW
     drawConnectors(ctx, landmarks, HAND_CONNECTIONS, {
         color: "lime",
         lineWidth: 2
@@ -91,7 +94,7 @@ hands.onResults(results => {
     let x = index.x * canvas.width;
     let y = index.y * canvas.height;
 
-    // 🔥 SMOOTHING (MUHIM)
+    // SMOOTHING
     smoothedX = smoothedX * 0.7 + x * 0.3;
     smoothedY = smoothedY * 0.7 + y * 0.3;
 
@@ -107,7 +110,8 @@ hands.onResults(results => {
     const distance = Math.sqrt(dx * dx + dy * dy);
     const isClick = distance < 0.05;
 
-    // 🔥 CACHE LOOP (TEZ)
+    const now = Date.now();
+
     for (let key of keyElements) {
         const rect = key.getBoundingClientRect();
 
@@ -119,17 +123,19 @@ hands.onResults(results => {
         ) {
             key.classList.add("active");
 
-            if (isClick && lastPressed !== key.dataset.key) {
-                lastPressed = key.dataset.key;
+            if (isClick && now - lastClickTime > CLICK_DELAY) {
+                lastClickTime = now;
 
-                if (lastPressed === "SPACE") {
+                const pressedKey = key.dataset.key;
+
+                if (pressedKey === "SPACE") {
                     output.innerText += " ";
-                }
-                else if (lastPressed === "DEL") {
+                } 
+                else if (pressedKey === "DEL") {
                     output.innerText = output.innerText.slice(0, -1);
-                }
+                } 
                 else {
-                    output.innerText += lastPressed;
+                    output.innerText += pressedKey;
                 }
             }
 
@@ -137,9 +143,6 @@ hands.onResults(results => {
             key.classList.remove("active");
         }
     }
-
-    // CLICK RESET
-    if (!isClick) lastPressed = "";
 });
 
 // CAMERA LOOP
@@ -150,41 +153,5 @@ const camera = new Camera(video, {
     width: 640,
     height: 480
 });
-
-
-const now = Date.now();
-
-for (let key of keyElements) {
-  const rect = key.getBoundingClientRect();
-
-  if (
-    smoothedX > rect.left &&
-    smoothedX < rect.right &&
-    smoothedY > rect.top &&
-    smoothedY < rect.bottom
-  ) {
-    key.classList.add("active");
-
-    if (isClick && now - lastClickTime > CLICK_DELAY) {
-      lastClickTime = now;
-
-      const pressedKey = key.dataset.key;
-
-      if (pressedKey === "SPACE") {
-        output.innerText += " ";
-      } 
-      else if (pressedKey === "DEL") {
-        output.innerText = output.innerText.slice(0, -1);
-      } 
-      else {
-        output.innerText += pressedKey;
-      }
-    }
-
-  } else {
-    key.classList.remove("active");
-  }
-}
-
 
 camera.start();
